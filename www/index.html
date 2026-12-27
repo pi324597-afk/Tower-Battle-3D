@@ -876,6 +876,85 @@
             while (g.children.length > 0) g.remove(g.children[0]);
         }
 
+        function createTree3D(x, z, snowy = false) {
+            const tree = new THREE.Group();
+            const trunkMat = new THREE.MeshStandardMaterial({ color: snowy ? 0x665044 : 0x70452b, roughness: 1 });
+            const leafMat = new THREE.MeshStandardMaterial({ color: snowy ? 0xdbeafe : 0x236b3a, roughness: 0.95 });
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.19, 1.0, 7), trunkMat);
+            trunk.position.y = 0.5; trunk.castShadow = true; tree.add(trunk);
+            const layers = snowy ? 2 : 3;
+            for (let i = 0; i < layers; i++) {
+                const h = snowy ? 1.0 : 1.15;
+                const crown = new THREE.Mesh(new THREE.ConeGeometry((snowy ? 0.75 : 0.82) - i * 0.13, h, 7), leafMat);
+                crown.position.y = 1.05 + i * 0.62;
+                crown.castShadow = true; tree.add(crown);
+            }
+            tree.position.set(x, 0, z);
+            tree.rotation.y = Math.random() * Math.PI * 2;
+            tree.scale.setScalar(0.78 + Math.random() * 0.48);
+            propsGroup.add(tree);
+        }
+
+        function createRock3D(x, z, icy = false) {
+            const rock = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({
+                color: icy ? 0x9fc9df : 0x77736b,
+                roughness: 0.96,
+                flatShading: true
+            });
+            const count = Math.random() < 0.35 ? 2 : 1;
+            for (let i = 0; i < count; i++) {
+                const size = 0.35 + Math.random() * 0.42;
+                const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 0), mat);
+                stone.position.set((i - (count - 1) / 2) * 0.38, size * 0.55, (Math.random() - 0.5) * 0.25);
+                stone.scale.set(1.15, 0.72 + Math.random() * 0.35, 0.92);
+                stone.rotation.set(Math.random() * 0.4, Math.random() * Math.PI, Math.random() * 0.35);
+                stone.castShadow = true; rock.add(stone);
+            }
+            rock.position.set(x, 0, z);
+            propsGroup.add(rock);
+        }
+
+        function createCastle3D(position, yaw, isExit = false) {
+            const castle = new THREE.Group();
+            const stoneMat = new THREE.MeshStandardMaterial({ color: isExit ? 0x9a8062 : 0x8b929d, roughness: 0.9 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x34343c, roughness: 1 });
+            const roofMat = new THREE.MeshStandardMaterial({ color: isExit ? 0x7f1d1d : 0x334155, roughness: 0.85 });
+            const goldMat = new THREE.MeshStandardMaterial({ color: 0xd6a84b, metalness: 0.35, roughness: 0.55 });
+
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(3.35, 1.65, 0.55), stoneMat);
+            wall.position.set(0, 0.83, 0); wall.castShadow = true; wall.receiveShadow = true; castle.add(wall);
+            const gate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.05, 0.62), darkMat);
+            gate.position.set(0, 0.53, 0.31); castle.add(gate);
+            const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.18, 0.72), goldMat);
+            lintel.position.set(0, 1.12, 0.31); castle.add(lintel);
+
+            for (const side of [-1, 1]) {
+                const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.66, 2.65, 8), stoneMat);
+                tower.position.set(side * 1.42, 1.32, 0); tower.castShadow = true; castle.add(tower);
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.95, 8), roofMat);
+                roof.position.set(side * 1.42, 3.05, 0); roof.castShadow = true; castle.add(roof);
+                const battlement = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.82), stoneMat);
+                battlement.position.set(side * 1.42, 2.62, 0); castle.add(battlement);
+                const slit = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.48, 0.035), darkMat);
+                slit.position.set(side * 1.42, 1.55, 0.59); castle.add(slit);
+            }
+
+            const keep = new THREE.Mesh(new THREE.BoxGeometry(1.05, 2.25, 0.9), stoneMat);
+            keep.position.set(0, 1.13, -0.34); keep.castShadow = true; castle.add(keep);
+            const keepRoof = new THREE.Mesh(new THREE.ConeGeometry(0.78, 1.05, 6), roofMat);
+            keepRoof.position.set(0, 2.78, -0.34); keepRoof.castShadow = true; castle.add(keepRoof);
+            const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 6), goldMat);
+            flagPole.position.set(0, 3.78, -0.34); castle.add(flagPole);
+            const flag = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.34, 0.045), new THREE.MeshStandardMaterial({ color: isExit ? 0xfbbf24 : 0x60a5fa, side: THREE.DoubleSide }));
+            flag.position.set(0.28, 3.98, -0.34); castle.add(flag);
+
+            castle.position.set(position.x, 0, position.z);
+            castle.rotation.y = yaw;
+            castle.scale.setScalar(0.88);
+            propsGroup.add(castle);
+        }
+
         function buildLevel3D(lvl) {
             scene.background = new THREE.Color(lvl.sky);
             scene.fog = new THREE.FogExp2(lvl.fog, 0.022);
@@ -899,28 +978,39 @@
                 worldGroup.add(m);
             }
 
-            // Decorative 3D props on non-path tiles
-            const propMat = new THREE.MeshStandardMaterial({
-                color: lvl.prop === 'lava' ? 0xea580c : (lvl.prop === 'crystal' ? 0x38bdf8 : 0x15803d),
-                emissive: lvl.prop === 'lava' ? 0x9a3412 : 0x000000,
-                emissiveIntensity: 0.4
-            });
+            // Natural scenery: keep the actual enemy route and its immediate edges clear.
+            const snowy = lvl.id === 5 || lvl.id === 6;
             for (let gx = 0; gx < GRID_COLS; gx++) {
                 for (let gy = 0; gy < GRID_ROWS; gy++) {
                     if (pathSet.has(`${gx},${gy}`)) continue;
-                    if (Math.random() < 0.16) {
-                        const pos = gridToWorld(gx, gy);
-                        const h = 0.7 + Math.random() * 1.0;
-                        const mesh = new THREE.Mesh(
-                            lvl.prop === 'rock' ? new THREE.DodecahedronGeometry(0.42, 0) : new THREE.ConeGeometry(0.42, h, 6),
-                            propMat
-                        );
-                        mesh.position.set(pos.x, h * 0.5, pos.z);
-                        mesh.castShadow = true;
-                        propsGroup.add(mesh);
+                    const nearestPath = pathCells.reduce((best, c) => Math.min(best, Math.hypot(c.x - gx, c.y - gy)), 99);
+                    if (nearestPath < 1.35) continue;
+                    const pos = gridToWorld(gx, gy);
+                    const roll = Math.random();
+                    if (roll < 0.19) {
+                        createTree3D(pos.x + (Math.random() - 0.5) * 0.35, pos.z + (Math.random() - 0.5) * 0.35, snowy);
+                    } else if (roll < 0.31) {
+                        createRock3D(pos.x + (Math.random() - 0.5) * 0.35, pos.z + (Math.random() - 0.5) * 0.35, snowy);
                     }
                 }
             }
+
+            // Enemy entrance and destination castles, aligned with the first/last route segments.
+            const first = pathWorldPoints[0], second = pathWorldPoints[1];
+            const last = pathWorldPoints[pathWorldPoints.length - 1];
+            const beforeLast = pathWorldPoints[pathWorldPoints.length - 2];
+            const startDx = second.x - first.x, startDz = second.z - first.z;
+            const endDx = last.x - beforeLast.x, endDz = last.z - beforeLast.z;
+            const startLen = Math.hypot(startDx, startDz) || 1;
+            const endLen = Math.hypot(endDx, endDz) || 1;
+            createCastle3D({
+                x: first.x - (startDx / startLen) * 2.05,
+                z: first.z - (startDz / startLen) * 2.05
+            }, Math.atan2(startDx, startDz), false);
+            createCastle3D({
+                x: last.x + (endDx / endLen) * 2.05,
+                z: last.z + (endDz / endLen) * 2.05
+            }, Math.atan2(-endDx, -endDz), true);
         }
 
         // ============================================================
