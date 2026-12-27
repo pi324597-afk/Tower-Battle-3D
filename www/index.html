@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>نبرد برج‌ها ۳D | بازی تاور دیفنس</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Vazirmatn Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js (r128) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+    <style>
+        * {
+            font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            background-color: #060b14;
+            color: #f8fafc;
+            overflow: hidden;
+            height: 100%;
+            width: 100%;
+            touch-action: none;
+        }
+        #three-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 14px rgba(251, 191, 36, 0.45); }
+            50% { box-shadow: 0 0 28px rgba(251, 191, 36, 0.9); }
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .btn-game {
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+        .btn-game:active {
+            transform: scale(0.94);
+        }
+        .glow-gold { animation: pulse-glow 2s infinite; }
+        .animate-float { animation: float 3s ease-in-out infinite; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    </style>
+</head>
+<body class="flex flex-col bg-slate-950 overflow-hidden">
+
+    <!-- ==================== MAIN MENU SCREEN ==================== -->
+    <div id="screen-menu" class="fixed inset-0 z-30 flex flex-col bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-950">
+        <div class="flex items-center justify-between px-4 py-3 bg-slate-900/80 backdrop-blur-md border-b border-slate-800">
+            <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-1.5 bg-slate-800/90 px-3 py-1.5 rounded-full border border-cyan-500/40">
+                    <i class="fa-solid fa-gem text-cyan-400 text-sm"></i>
+                    <span id="menu-gems" class="font-bold text-cyan-300 text-sm">50</span>
+                </div>
+                <button onclick="openShop()" class="btn-game bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1">
+                    <i class="fa-solid fa-plus"></i> فروشگاه
+                </button>
+            </div>
+            <button onclick="toggleMute()" class="btn-game mute-btn w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
+                <i class="fa-solid fa-volume-high"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
+            <div class="absolute w-80 h-80 bg-indigo-600/20 rounded-full blur-3xl -top-12 -right-12"></div>
+            <div class="absolute w-80 h-80 bg-amber-500/10 rounded-full blur-3xl bottom-0 -left-12"></div>
+
+            <div class="animate-float mb-4 relative">
+                <div class="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 flex items-center justify-center shadow-2xl border-4 border-amber-200/40">
+                    <i class="fa-solid fa-cube text-5xl text-white drop-shadow"></i>
+                </div>
+                <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-indigo-600 text-white text-[11px] font-black px-2.5 py-0.5 rounded-full border border-indigo-300/50">3D</span>
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-l from-amber-300 via-yellow-200 to-orange-400 mb-2">
+                نبرد برج‌ها ۳D
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base mb-8 max-w-xs">
+                نمای سه‌بعدی از بالا، کاراکترهای مفصل‌دار و ۱۰ سرزمین چالش‌برانگیز!
+            </p>
+
+            <div class="w-full max-w-xs flex flex-col gap-3 z-10">
+                <button onclick="showScreen('screen-levels')" class="btn-game glow-gold w-full py-4 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 text-slate-950 font-black text-lg shadow-xl flex items-center justify-center gap-2 border-b-4 border-orange-700">
+                    <i class="fa-solid fa-play"></i> شروع بازی (۱۰ مرحله)
+                </button>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="openShop()" class="btn-game py-3 rounded-2xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-store text-emerald-400"></i> فروشگاه
+                    </button>
+                    <button onclick="watchAdForGems()" class="btn-game py-3 rounded-2xl bg-indigo-600/90 hover:bg-indigo-500 border border-indigo-400/50 text-white font-bold text-sm flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-clapperboard text-amber-300"></i> تبلیغ (+۱۵ الماس)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="banner-ad-menu" class="w-full bg-slate-900 border-t border-slate-800 px-3 py-2 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+                <span class="bg-amber-500/20 text-amber-400 px-1.5 py-0.5 rounded font-bold text-[10px]">تبلیغ</span>
+                <span class="text-slate-300 truncate">بسته ویژه الماس ۳D | تخفیف ۵۰٪ برای کاربران اندروید!</span>
+            </div>
+            <button onclick="openShop()" class="text-emerald-400 font-bold whitespace-nowrap hover:underline mr-2">حذف تبلیغ</button>
+        </div>
+    </div>
+
+    <!-- ==================== LEVEL SELECTION SCREEN ==================== -->
+    <div id="screen-levels" class="fixed inset-0 z-30 hidden flex-col bg-slate-950">
+        <div class="flex items-center justify-between px-4 py-3 bg-slate-900 border-b border-slate-800">
+            <button onclick="showScreen('screen-menu')" class="btn-game w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-white">
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+            <h2 class="text-lg font-black text-amber-300">انتخاب مرحله ۳D</h2>
+            <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1 rounded-full border border-cyan-500/30">
+                <i class="fa-solid fa-gem text-cyan-400 text-xs"></i>
+                <span id="levels-gems" class="font-bold text-cyan-300 text-sm">50</span>
+            </div>
+        </div>
+        <div id="levels-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 content-start max-w-4xl mx-auto w-full"></div>
+    </div>
+
+    <!-- ==================== GAMEPLAY SCREEN (3D) ==================== -->
+    <div id="screen-game" class="fixed inset-0 z-20 hidden flex-col bg-slate-950 w-full h-full">
+        <!-- Top Game HUD -->
+        <div class="flex items-center justify-between px-2 sm:px-4 py-2 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 gap-1.5 z-10">
+            <div class="flex items-center gap-1.5 sm:gap-2.5">
+                <div class="flex items-center gap-1 bg-slate-800 px-2 py-1 rounded-xl border border-rose-500/40">
+                    <i class="fa-solid fa-heart text-rose-500 text-xs"></i>
+                    <span id="hud-hp" class="font-bold text-xs sm:text-sm">20</span>
+                </div>
+                <div class="flex items-center gap-1 bg-slate-800 px-2 py-1 rounded-xl border border-amber-500/40">
+                    <i class="fa-solid fa-coins text-amber-400 text-xs"></i>
+                    <span id="hud-gold" class="font-bold text-amber-300 text-xs sm:text-sm">250</span>
+                </div>
+                <div class="flex items-center gap-1 bg-slate-800 px-2 py-1 rounded-xl border border-indigo-500/40">
+                    <i class="fa-solid fa-skull text-indigo-300 text-xs"></i>
+                    <span id="hud-wave" class="font-bold text-xs sm:text-sm">1/5</span>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+                <button id="btn-speed" onclick="toggleSpeed()" class="btn-game px-2.5 py-1 rounded-xl bg-amber-500 text-slate-950 font-black text-xs sm:text-sm shadow border border-amber-300">
+                    1x
+                </button>
+                <button onclick="resetCamera()" class="btn-game w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-sky-300 flex items-center justify-center text-xs" title="تنظیم مجدد دوربین">
+                    <i class="fa-solid fa-video"></i>
+                </button>
+                <button onclick="openShop()" class="btn-game w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xs" title="فروشگاه">
+                    <i class="fa-solid fa-store"></i>
+                </button>
+                <button onclick="togglePause()" id="btn-pause" class="btn-game w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-white flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-pause"></i>
+                </button>
+                <button onclick="restartLevel()" class="btn-game w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-white flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+                <button onclick="exitToLevels()" class="btn-game w-8 h-8 rounded-xl bg-rose-900/60 border border-rose-700 text-rose-200 flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3D Viewport -->
+        <div id="three-container" class="flex-1 relative w-full h-full overflow-hidden">
+            <!-- Camera gesture hint pill -->
+            <div class="pointer-events-none absolute top-3 right-3 z-10 bg-slate-900/75 backdrop-blur-sm border border-slate-700/70 text-[10px] text-slate-200 px-2.5 py-1 rounded-full flex items-center gap-1.5">
+                <i class="fa-solid fa-hand-pointer text-amber-400"></i>
+                <span>لمس برای ساخت • دو انگشت برای چرخش/زوم</span>
+            </div>
+
+            <!-- Selected Tower Upgrade/Sell Floating Panel -->
+            <div id="tower-action-panel" class="hidden absolute top-12 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur-md border border-amber-400/60 rounded-2xl p-2.5 shadow-2xl flex items-center gap-3 z-20 min-w-[275px] justify-between">
+                <div class="flex flex-col">
+                    <span id="ta-name" class="font-bold text-amber-300 text-xs sm:text-sm">برج کماندار</span>
+                    <span id="ta-level" class="text-[11px] text-slate-300">سطح 1 | آسیب: 16</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="ta-upgrade-btn" onclick="upgradeSelectedTower()" class="btn-game px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1">
+                        <i class="fa-solid fa-arrow-up"></i> <span id="ta-upgrade-cost">60</span>
+                    </button>
+                    <button onclick="sellSelectedTower()" class="btn-game px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1">
+                        <i class="fa-solid fa-trash"></i> <span id="ta-sell-val">35</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pause Overlay -->
+            <div id="pause-overlay" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-sm z-30 flex flex-col items-center justify-center gap-4">
+                <h3 class="text-3xl font-black text-amber-300">بازی متوقف شد</h3>
+                <button onclick="togglePause()" class="btn-game px-8 py-3 rounded-2xl bg-amber-500 text-slate-950 font-black text-lg">ادامه بازی</button>
+                <button onclick="exitToLevels()" class="btn-game px-6 py-2 rounded-xl bg-slate-800 text-white font-bold text-sm">بازگشت به مراحل</button>
+            </div>
+
+            <!-- WebGL Fallback -->
+            <div id="webgl-fallback" class="hidden absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-6 text-center z-40">
+                <i class="fa-solid fa-triangle-exclamation text-4xl text-amber-400 mb-3"></i>
+                <h3 class="text-lg font-black text-white mb-1">پشتیبانی از WebGL در دسترس نیست</h3>
+                <p class="text-xs text-slate-400 max-w-xs">لطفاً شتاب‌دهنده سخت‌افزاری مرورگر یا دستگاه اندروید خود را فعال کنید.</p>
+            </div>
+        </div>
+
+        <!-- Bottom Turret Palette -->
+        <div class="bg-slate-900/95 border-t border-slate-800 px-2 py-2 flex items-center justify-between gap-2 z-10">
+            <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto flex-1" id="turret-palette"></div>
+            <button onclick="watchAdForGold()" class="btn-game flex-shrink-0 flex flex-col items-center justify-center px-2.5 py-1.5 rounded-xl bg-indigo-600/90 border border-indigo-400/50 text-white text-[10px] font-bold">
+                <i class="fa-solid fa-clapperboard text-amber-300 text-sm mb-0.5"></i>
+                <span>+۱۰۰ سکه</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== SHOP MODAL ==================== -->
+    <div id="modal-shop" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-md max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 bg-slate-800/80 border-b border-slate-700">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-store text-emerald-400 text-xl"></i>
+                    <h3 class="text-lg font-black text-white">فروشگاه و خرید درون‌برنامه‌ای</h3>
+                </div>
+                <button onclick="closeShop()" class="btn-game w-8 h-8 rounded-full bg-slate-700 text-slate-200 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto flex flex-col gap-3">
+                <div class="flex items-center justify-between bg-slate-800/60 px-4 py-2.5 rounded-2xl border border-cyan-500/30">
+                    <span class="text-xs text-slate-300">موجودی الماس شما:</span>
+                    <span class="font-black text-cyan-300 flex items-center gap-1"><i class="fa-solid fa-gem"></i> <span id="shop-gems">50</span></span>
+                </div>
+
+                <div class="bg-gradient-to-l from-indigo-900/90 to-slate-800 p-3.5 rounded-2xl border border-indigo-500/40 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center text-amber-300 text-xl">
+                            <i class="fa-solid fa-video"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm text-white">تماشای تبلیغ رایگان</div>
+                            <div class="text-xs text-indigo-200">دریافت ۱۵ الماس رایگان</div>
+                        </div>
+                    </div>
+                    <button onclick="watchAdForGems()" class="btn-game px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">تماشا</button>
+                </div>
+
+                <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-cyan-600/30 border border-cyan-500/40 flex items-center justify-center text-cyan-300 text-xl">
+                            <i class="fa-solid fa-gem"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm text-white">بسته الماس کوچک</div>
+                            <div class="text-xs text-cyan-300">+100 الماس</div>
+                        </div>
+                    </div>
+                    <button onclick="initiateIAP('gem_small', 'بسته الماس کوچک (۱۰۰ الماس)', '۲۹,۰۰۰ تومان', () => addGems(100))" class="btn-game px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">۲۹,۰۰۰ تومان</button>
+                </div>
+
+                <div class="bg-slate-800 p-3.5 rounded-2xl border border-amber-500/50 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-300 text-xl">
+                            <i class="fa-solid fa-crown"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm text-white">بسته الماس ویژه</div>
+                            <div class="text-xs text-amber-300">+500 الماس + ۵۰٪ تخفیف</div>
+                        </div>
+                    </div>
+                    <button onclick="initiateIAP('gem_mega', 'بسته الماس ویژه (۵۰۰ الماس)', '۸۹,۰۰۰ تومان', () => addGems(500))" class="btn-game px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">۸۹,۰۰۰ تومان</button>
+                </div>
+
+                <div id="iap-remove-ads-card" class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 text-xl">
+                            <i class="fa-solid fa-ban"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm text-white">حذف تبلیغات</div>
+                            <div class="text-xs text-slate-300">حذف همیشگی بنرهای تبلیغاتی</div>
+                        </div>
+                    </div>
+                    <button id="btn-remove-ads" onclick="initiateIAP('no_ads', 'حذف همیشگی تبلیغات', '۴۹,۰۰۰ تومان', () => purchaseRemoveAds())" class="btn-game px-3 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">۴۹,۰۰۰ تومان</button>
+                </div>
+
+                <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-yellow-500/20 border border-yellow-400/50 flex items-center justify-center text-yellow-300 text-xl">
+                            <i class="fa-solid fa-coins"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm text-white">کیسه سکه اضطراری</div>
+                            <div class="text-xs text-yellow-300">+۳۰۰ سکه در مرحله فعلی</div>
+                        </div>
+                    </div>
+                    <button onclick="buyGoldWithGems()" class="btn-game px-3 py-2 rounded-xl bg-cyan-600 text-white font-bold text-xs flex items-center gap-1">
+                        <i class="fa-solid fa-gem text-[10px]"></i> ۲۰
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IAP CONFIRM MODAL -->
+    <div id="modal-iap-confirm" class="hidden fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-xs p-5 text-center shadow-2xl">
+            <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h4 class="font-black text-white text-base mb-1">تایید پرداخت شبیه‌سازی‌شده</h4>
+            <p id="iap-confirm-title" class="text-sm text-slate-300 mb-1"></p>
+            <p id="iap-confirm-price" class="text-lg font-black text-amber-400 mb-4"></p>
+            <div class="flex gap-2">
+                <button onclick="confirmIAP()" class="btn-game flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">پرداخت موفق</button>
+                <button onclick="closeIAPConfirm()" class="btn-game flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">انصراف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIDEO AD OVERLAY -->
+    <div id="modal-ad" class="hidden fixed inset-0 z-[70] bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
+        <div class="absolute top-4 left-4 bg-slate-800/90 px-3 py-1.5 rounded-full text-xs font-bold text-amber-300 border border-slate-700">
+            تبلیغ ویدیویی • <span id="ad-countdown">3</span> ثانیه
+        </div>
+        <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mb-5 animate-pulse shadow-2xl">
+            <i class="fa-solid fa-gamepad text-5xl text-white"></i>
+        </div>
+        <h3 class="text-2xl font-black text-white mb-2">پیشنهاد ویژه بازی‌های ۳D!</h3>
+        <p class="text-slate-400 text-sm max-w-xs mb-6">در حال نمایش تبلیغ شبیه‌سازی‌شده...</p>
+        <div class="w-48 h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="ad-progress-bar" class="h-full bg-amber-400 transition-all duration-1000 w-0"></div>
+        </div>
+    </div>
+
+    <!-- RESULT MODAL -->
+    <div id="modal-result" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-xs p-6 text-center shadow-2xl">
+            <div id="result-icon" class="w-20 h-20 mx-auto mb-3 rounded-3xl flex items-center justify-center text-4xl"></div>
+            <h3 id="result-title" class="text-2xl font-black mb-1"></h3>
+            <p id="result-desc" class="text-sm text-slate-300 mb-5"></p>
+            <div class="flex flex-col gap-2">
+                <button id="result-next-btn" onclick="nextLevel()" class="btn-game w-full py-3 rounded-xl bg-amber-500 text-slate-950 font-black text-sm">مرحله بعدی</button>
+                <button onclick="restartLevel(); hideModal('modal-result')" class="btn-game w-full py-3 rounded-xl bg-slate-800 text-white font-bold text-sm">تکرار مرحله</button>
+                <button onclick="exitToLevels(); hideModal('modal-result')" class="btn-game w-full py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 font-bold text-xs">بازگشت به مراحل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[80] bg-slate-800/95 border border-amber-400/60 text-white px-4 py-2 rounded-full text-xs font-bold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <script>
+        // ============================================================
+        // AUDIO ENGINE (Web Audio API)
+        // ============================================================
+        let audioCtx = null;
+        let isMuted = false;
+        function initAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function playTone(freq, type, duration, vol = 0.07, slideTo = null) {
+            if (isMuted || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+        const SFX = {
+            shootArcher: () => playTone(640, 'triangle', 0.08, 0.05, 310),
+            shootCannon: () => playTone(145, 'sawtooth', 0.22, 0.09, 42),
+            shootFrost:  () => playTone(920, 'sine', 0.14, 0.05, 1250),
+            shootLaser:  () => playTone(440, 'square', 0.06, 0.03, 560),
+            enemyDie:    () => playTone(280, 'triangle', 0.14, 0.06, 70),
+            build:       () => { playTone(340, 'sine', 0.08, 0.08); setTimeout(() => playTone(540, 'sine', 0.12, 0.08), 70); },
+            upgrade:     () => { playTone(440, 'triangle', 0.08, 0.09); setTimeout(() => playTone(680, 'triangle', 0.16, 0.09), 80); },
+            win:         () => { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.2, 0.09), i * 110)); },
+            lose:        () => { [330, 290, 240, 180].forEach((f, i) => setTimeout(() => playTone(f, 'sawtooth', 0.22, 0.08), i * 140)); },
+            click:       () => playTone(520, 'sine', 0.04, 0.04)
+        };
+        function toggleMute() {
+            isMuted = !isMuted;
+            document.querySelectorAll('.mute-btn i').forEach(i => {
+                i.className = isMuted ? 'fa-solid fa-volume-xmark text-rose-400' : 'fa-solid fa-volume-high';
+            });
+            showToast(isMuted ? 'صدا قطع شد' : 'صدا وصل شد');
+        }
+
+        // ============================================================
+        // SAVE & SHOP / ADS
+        // ============================================================
+        const SAVE_KEY = 'td3d_persian_save_v1';
+        let saveData = { unlockedLevel: 1, gems: 50, adFree: false };
+        function loadSave() {
+            try { const r = localStorage.getItem(SAVE_KEY); if (r) saveData = { ...saveData, ...JSON.parse(r) }; } catch (e) {}
+            updateCurrencyUI(); applyAdFreeUI();
+        }
+        function persistSave() {
+            try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+            updateCurrencyUI(); applyAdFreeUI();
+        }
+        function updateCurrencyUI() {
+            ['menu-gems', 'levels-gems', 'shop-gems'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = saveData.gems;
+            });
+        }
+        function applyAdFreeUI() {
+            const banner = document.getElementById('banner-ad-menu');
+            if (saveData.adFree) {
+                banner.classList.add('hidden');
+                const btn = document.getElementById('btn-remove-ads');
+                if (btn) { btn.textContent = 'فعال شده ✓'; btn.disabled = true; btn.className = 'px-3 py-2 rounded-xl bg-slate-700 text-emerald-400 font-bold text-xs'; }
+            } else banner.classList.remove('hidden');
+        }
+
+        let pendingIAPCallback = null;
+        function openShop() { initAudio(); SFX.click(); updateCurrencyUI(); document.getElementById('modal-shop').classList.remove('hidden'); }
+        function closeShop() { document.getElementById('modal-shop').classList.add('hidden'); }
+        function addGems(n) { saveData.gems += n; persistSave(); showToast(`+${n} الماس اضافه شد!`); }
+        function purchaseRemoveAds() { saveData.adFree = true; persistSave(); showToast('تبلیغات برای همیشه حذف شدند!'); }
+        function buyGoldWithGems() {
+            if (!gameState.active) return showToast('فقط داخل مرحله قابل استفاده است.');
+            if (saveData.gems < 20) return showToast('الماس کافی ندارید!');
+            saveData.gems -= 20; gameState.gold += 300; persistSave(); updateHUD(); showToast('+۳۰۰ سکه دریافت شد!');
+        }
+        function initiateIAP(id, title, price, cb) {
+            initAudio(); SFX.click();
+            document.getElementById('iap-confirm-title').textContent = title;
+            document.getElementById('iap-confirm-price').textContent = price;
+            pendingIAPCallback = cb;
+            document.getElementById('modal-iap-confirm').classList.remove('hidden');
+        }
+        function confirmIAP() { if (pendingIAPCallback) pendingIAPCallback(); pendingIAPCallback = null; document.getElementById('modal-iap-confirm').classList.add('hidden'); SFX.upgrade(); }
+        function closeIAPConfirm() { pendingIAPCallback = null; document.getElementById('modal-iap-confirm').classList.add('hidden'); }
+        function playSimulatedAd(onReward) {
+            initAudio();
+            const modal = document.getElementById('modal-ad');
+            const cdEl = document.getElementById('ad-countdown');
+            const bar = document.getElementById('ad-progress-bar');
+            modal.classList.remove('hidden');
+            let left = 3; cdEl.textContent = left; bar.style.width = '15%';
+            const timer = setInterval(() => {
+                left--; cdEl.textContent = Math.max(0, left); bar.style.width = `${((3 - left) / 3) * 100}%`;
+                if (left <= 0) { clearInterval(timer); modal.classList.add('hidden'); bar.style.width = '0%'; onReward(); SFX.win(); }
+            }, 1000);
+        }
+        function watchAdForGems() { playSimulatedAd(() => addGems(15)); }
+        function watchAdForGold() { if (!gameState.active) return; playSimulatedAd(() => { gameState.gold += 100; updateHUD(); showToast('+۱۰۰ سکه جایزه تبلیغ!'); }); }
+
+        // ============================================================
+        // LEVELS & GAME DEFINITIONS (Modular for future updates)
+        // ============================================================
+        const GRID_COLS = 10;
+        const GRID_ROWS = 13;
+        const TILE_SIZE = 1.6;
+
+        const LEVELS = [
+            { id: 1, name: 'دشت سرسبز', startGold: 230, waves: 5, fog: 0x1b3622, sky: 0x13261a, terrain: 0x2d5a36, path: 0xc29b61, prop: 'tree', waypoints: [[0,2],[7,2],[7,6],[2,6],[2,10],[9,10]] },
+            { id: 2, name: 'پیچ جنگل', startGold: 240, waves: 6, fog: 0x153024, sky: 0x0e2119, terrain: 0x234d37, path: 0xa6895b, prop: 'tree', waypoints: [[1,0],[1,4],[8,4],[8,8],[1,8],[1,12]] },
+            { id: 3, name: 'بیابان داغ', startGold: 250, waves: 6, fog: 0x6b4b25, sky: 0x4d3417, terrain: 0xc49553, path: 0xe3c28d, prop: 'rock', waypoints: [[0,1],[8,1],[8,5],[1,5],[1,9],[8,9],[8,12]] },
+            { id: 4, name: 'واحه شن‌ها', startGold: 260, waves: 7, fog: 0x594226, sky: 0x3d2c18, terrain: 0xb38446, path: 0xd9b37c, prop: 'pillar', waypoints: [[9,2],[2,2],[2,6],[7,6],[7,10],[0,10]] },
+            { id: 5, name: 'کوهستان برفی', startGold: 270, waves: 7, fog: 0x263b4f, sky: 0x172533, terrain: 0x9fb8cc, path: 0xdbeafe, prop: 'pine', waypoints: [[0,3],[4,3],[4,1],[8,1],[8,7],[2,7],[2,11],[9,11]] },
+            { id: 6, name: 'دره یخی', startGold: 290, waves: 8, fog: 0x1a384a, sky: 0x102430, terrain: 0x7dd3fc, path: 0xe0f2fe, prop: 'crystal', waypoints: [[2,0],[2,3],[7,3],[7,6],[2,6],[2,9],[7,9],[7,12]] },
+            { id: 7, name: 'سرزمین آتشفشان', startGold: 310, waves: 8, fog: 0x361818, sky: 0x210d0d, terrain: 0x3f2626, path: 0x78716c, prop: 'lava', waypoints: [[0,2],[8,2],[8,4],[1,4],[1,8],[8,8],[8,11],[0,11]] },
+            { id: 8, name: 'دژ گدازه‌ها', startGold: 330, waves: 9, fog: 0x2b1212, sky: 0x1a0909, terrain: 0x331b1b, path: 0x57534e, prop: 'lava', waypoints: [[4,0],[4,3],[1,3],[1,7],[8,7],[8,3],[5,3],[5,11],[9,11]] },
+            { id: 9, name: 'قلعه تاریک', startGold: 360, waves: 10, fog: 0x1d1830, sky: 0x110d21, terrain: 0x332b4d, path: 0x64748b, prop: 'pillar', waypoints: [[0,1],[8,1],[8,5],[5,5],[5,3],[1,3],[1,9],[8,9],[8,12]] },
+            { id: 10, name: 'پادشاهی نهایی', startGold: 420, waves: 12, fog: 0x171426, sky: 0x0b0914, terrain: 0x29253d, path: 0xf59e0b, prop: 'crystal', waypoints: [[0,2],[8,2],[8,5],[1,5],[1,8],[8,8],[8,11],[1,11],[1,12]] }
+        ];
+
+        const TURRET_TYPES = [
+            { id: 'archer', name: 'کماندار', cost: 50, color: 0x22c55e, css: '#22c55e', icon: 'fa-bullseye', range: 2.7, damage: 16, fireRate: 0.46, type: 'single' },
+            { id: 'cannon', name: 'توپ جنگی', cost: 85, color: 0xf97316, css: '#f97316', icon: 'fa-bomb', range: 2.4, damage: 38, fireRate: 1.32, splash: 1.25, type: 'splash' },
+            { id: 'frost',  name: 'یخی', cost: 70, color: 0x38bdf8, css: '#38bdf8', icon: 'fa-snowflake', range: 2.5, damage: 11, fireRate: 0.8, slowFactor: 0.45, slowDur: 2.3, type: 'frost' },
+            { id: 'laser',  name: 'لیزری', cost: 120, color: 0xa855f7, css: '#a855f7', icon: 'fa-bolt', range: 3.0, damage: 52, fireRate: 0.16, type: 'beam' }
+        ];
+
+        const ENEMY_TYPES = {
+            soldier: { hp: 58,  speed: 1.35, reward: 12, scale: 0.9,  color: 0xef4444, armor: 0x94a3b8 },
+            runner:  { hp: 38,  speed: 2.35, reward: 14, scale: 0.78, color: 0xfacc15, scarf: 0xf97316 },
+            tank:    { hp: 185, speed: 0.82, reward: 26, scale: 1.25, color: 0x475569, tread: 0x1e293b },
+            drone:   { hp: 72,  speed: 1.75, reward: 18, scale: 0.92, color: 0x38bdf8, flying: true },
+            boss:    { hp: 700, speed: 0.65, reward: 130, scale: 1.7, color: 0x9333ea, boss: true }
+        };
+
+        // ============================================================
+        // THREE.JS SCENE, CAMERA & TOUCH CONTROLS
+        // ============================================================
+        let scene, camera, renderer, dirLight;
+        let worldGroup, propsGroup, entitiesGroup, fxGroup;
+        let raycaster = new THREE.Raycaster();
+        let groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+        let ghostGroup = null;
+        let rangeRing = null;
+        let selectedRing = null;
+
+        // Top-down angled orbit camera state
+        let camTarget = new THREE.Vector3(0, 0, 0.5);
+        let camYaw = 0;
+        let camPitch = 0.92; // ~53 deg top-down angled
+        let camDist = 24.5;
+
+        let pathCells = [];
+        let pathSet = new Set();
+        let pathWorldPoints = [];
+
+        let gameState = {
+            active: false, paused: false, speed: 1,
+            hp: 20, gold: 250, wave: 1, maxWaves: 5,
+            waveInProgress: false, spawnQueue: [], spawnTimer: 0, waveDelayTimer: 1.5,
+            selectedTurretType: 'archer',
+            selectedTowerInstance: null,
+            towers: [], enemies: [], projectiles: [], particles: [], beams: [],
+            time: 0, currentLevel: LEVELS[0]
+        };
+
+        function initThree() {
+            const container = document.getElementById('three-container');
+            try {
+                scene = new THREE.Scene();
+                camera = new THREE.PerspectiveCamera(44, container.clientWidth / Math.max(1, container.clientHeight), 0.5, 120);
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                container.appendChild(renderer.domElement);
+
+                // Lighting
+                const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 0.85);
+                scene.add(hemi);
+
+                dirLight = new THREE.DirectionalLight(0xfff7ed, 1.15);
+                dirLight.position.set(12, 24, 14);
+                dirLight.castShadow = true;
+                dirLight.shadow.mapSize.width = 1024;
+                dirLight.shadow.mapSize.height = 1024;
+                const d = 16;
+                dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
+                dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
+                scene.add(dirLight);
+
+                worldGroup = new THREE.Group();
+                propsGroup = new THREE.Group();
+                entitiesGroup = new THREE.Group();
+                fxGroup = new THREE.Group();
+                scene.add(worldGroup, propsGroup, entitiesGroup, fxGroup);
+
+                // Range indicator ring
+                const ringGeo = new THREE.RingGeometry(0.92, 1.0, 48);
+                ringGeo.rotateX(-Math.PI / 2);
+                rangeRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.65 }));
+                rangeRing.visible = false;
+                scene.add(rangeRing);
+
+                // Selected tower ring
+                selectedRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+                selectedRing.scale.setScalar(0.85);
+                selectedRing.visible = false;
+                scene.add(selectedRing);
+
+                setupTouchAndPointerControls(renderer.domElement);
+                updateCameraTransform();
+            } catch (e) {
+                document.getElementById('webgl-fallback').classList.remove('hidden');
+            }
+        }
+
+        function updateCameraTransform() {
+            if (!camera) return;
+            const horiz = Math.cos(camPitch) * camDist;
+            const vert = Math.sin(camPitch) * camDist;
+            camera.position.set(
+                camTarget.x + Math.sin(camYaw) * horiz,
+                camTarget.y + vert,
+                camTarget.z + Math.cos(camYaw) * horiz
+            );
+            camera.lookAt(camTarget);
+        }
+
+        function resetCamera() {
+            SFX.click();
+            camTarget.set(0, 0, 0.4);
+            camYaw = 0;
+            camPitch = 0.92;
+            camDist = 24.5;
+            updateCameraTransform();
+        }
+
+        // ============================================================
+        // TOUCH GESTURES (1-finger tap build/select, 2-finger orbit/zoom/pan)
+        // ============================================================
+        let pointerState = {
+            mode: 'none', // 'none', 'tap', 'gesture'
+            startX: 0, startY: 0,
+            lastMidX: 0, lastMidY: 0,
+            lastDist: 0, lastAngle: 0
+        };
+
+        function setupTouchAndPointerControls(dom) {
+            dom.addEventListener('touchstart', (e) => {
+                if (!gameState.active || gameState.paused) return;
+                initAudio();
+                if (e.touches.length === 1) {
+                    pointerState.mode = 'tap';
+                    pointerState.startX = e.touches[0].clientX;
+                    pointerState.startY = e.touches[0].clientY;
+                } else if (e.touches.length >= 2) {
+                    pointerState.mode = 'gesture';
+                    const t0 = e.touches[0], t1 = e.touches[1];
+                    pointerState.lastMidX = (t0.clientX + t1.clientX) * 0.5;
+                    pointerState.lastMidY = (t0.clientY + t1.clientY) * 0.5;
+                    pointerState.lastDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+                    pointerState.lastAngle = Math.atan2(t1.clientY - t0.clientY, t1.clientX - t0.clientX);
+                }
+            }, { passive: false });
+
+            dom.addEventListener('touchmove', (e) => {
+                if (!gameState.active || gameState.paused) return;
+                e.preventDefault();
+                if (e.touches.length >= 2) {
+                    pointerState.mode = 'gesture';
+                    const t0 = e.touches[0], t1 = e.touches[1];
+                    const midX = (t0.clientX + t1.clientX) * 0.5;
+                    const midY = (t0.clientY + t1.clientY) * 0.5;
+                    const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+                    const angle = Math.atan2(t1.clientY - t0.clientY, t1.clientX - t0.clientX);
+
+                    // Zoom
+                    if (pointerState.lastDist > 0) {
+                        camDist = Math.max(12, Math.min(38, camDist * (pointerState.lastDist / dist)));
+                    }
+                    // Orbit yaw
+                    camYaw -= (angle - pointerState.lastAngle) * 0.9;
+                    // Pan
+                    const dx = (midX - pointerState.lastMidX) * 0.025;
+                    const dy = (midY - pointerState.lastMidY) * 0.025;
+                    camTarget.x = Math.max(-7, Math.min(7, camTarget.x - dx * Math.cos(camYaw)));
+                    camTarget.z = Math.max(-9, Math.min(9, camTarget.z - dy * Math.cos(camYaw)));
+
+                    pointerState.lastMidX = midX; pointerState.lastMidY = midY;
+                    pointerState.lastDist = dist; pointerState.lastAngle = angle;
+                    updateCameraTransform();
+                }
+            }, { passive: false });
+
+            dom.addEventListener('touchend', (e) => {
+                if (!gameState.active || gameState.paused) return;
+                if (pointerState.mode === 'tap' && e.changedTouches.length === 1) {
+                    const t = e.changedTouches[0];
+                    const moved = Math.hypot(t.clientX - pointerState.startX, t.clientY - pointerState.startY);
+                    if (moved < 14) handleGroundTap(t.clientX, t.clientY);
+                }
+                if (e.touches.length === 0) pointerState.mode = 'none';
+            });
+
+            dom.addEventListener('click', (e) => {
+                if (e.pointerType === 'touch') return;
+                if (!gameState.active || gameState.paused) return;
+                handleGroundTap(e.clientX, e.clientY);
+            });
+        }
+
+        function gridToWorld(gx, gy) {
+            return {
+                x: (gx - GRID_COLS / 2 + 0.5) * TILE_SIZE,
+                z: (gy - GRID_ROWS / 2 + 0.5) * TILE_SIZE
+            };
+        }
+
+        function handleGroundTap(clientX, clientY) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            const ndc = new THREE.Vector2(
+                ((clientX - rect.left) / rect.width) * 2 - 1,
+                -((clientY - rect.top) / rect.height) * 2 + 1
+            );
+            raycaster.setFromCamera(ndc, camera);
+            const hit = new THREE.Vector3();
+            if (!raycaster.ray.intersectPlane(groundPlane, hit)) return;
+
+            const gx = Math.floor(hit.x / TILE_SIZE + GRID_COLS / 2);            const gy = Math.floor(hit.z / TILE_SIZE + GRID_ROWS / 2);
+            if (gx < 0 || gx >= GRID_COLS || gy < 0 || gy >= GRID_ROWS) return;
+
+            // Existing tower?
+            const existing = gameState.towers.find(t => t.gx === gx && t.gy === gy);
+            if (existing) {
+                selectTower(existing);
+                return;
+            }
+
+            deselectTower();
+            if (pathSet.has(`${gx},${gy}`)) {
+                showToast('نمی‌توانید روی مسیر دشمن برج بسازید!');
+                return;
+            }
+
+            const def = TURRET_TYPES.find(t => t.id === gameState.selectedTurretType);
+            if (!def) return;
+            if (gameState.gold < def.cost) return showToast('سکه کافی ندارید!');
+
+            gameState.gold -= def.cost;
+            createTower3D(gx, gy, def);
+            SFX.build();
+            updateHUD();
+        }
+
+        // ============================================================
+        // 3D MODEL BUILDERS (Articulated Enemies & Detailed Turrets)
+        // ============================================================
+        function createTurretMesh(typeId, level) {
+            const def = TURRET_TYPES.find(t => t.id === typeId);
+            const root = new THREE.Group();
+
+            // Base pedestal
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.55, 0.68, 0.35, 8),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 })
+            );
+            base.position.y = 0.175;
+            base.castShadow = true;
+            base.receiveShadow = true;
+            root.add(base);
+
+            const head = new THREE.Group();
+            head.position.y = 0.35;
+            root.add(head);
+
+            if (typeId === 'archer') {
+                // Tower body + crossbow/archer silhouette
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.75, 8), new THREE.MeshStandardMaterial({ color: def.color }));
+                body.position.y = 0.375; body.castShadow = true; head.add(body);
+                const bow = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 1.05), new THREE.MeshStandardMaterial({ color: 0xfef08a }));
+                bow.position.set(0, 0.65, 0.25); bow.castShadow = true; head.add(bow);
+            } else if (typeId === 'cannon') {
+                const dome = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 }));
+                dome.position.y = 0.3; dome.castShadow = true; head.add(dome);
+                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.23, 0.95, 10), new THREE.MeshStandardMaterial({ color: def.color, metalness: 0.5 }));
+                barrel.rotation.x = Math.PI / 2;
+                barrel.position.set(0, 0.38, 0.48); barrel.castShadow = true;
+                barrel.name = 'barrel';
+                head.add(barrel);
+            } else if (typeId === 'frost') {
+                const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshStandardMaterial({ color: def.color, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.15 }));
+                crystal.position.y = 0.75; crystal.castShadow = true; crystal.name = 'prism';
+                head.add(crystal);
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.06, 8, 20), new THREE.MeshStandardMaterial({ color: 0xe0f2fe }));
+                ring.rotation.x = Math.PI / 2; ring.position.y = 0.6; ring.name = 'ring';
+                head.add(ring);
+            } else if (typeId === 'laser') {
+                const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.1, 6), new THREE.MeshStandardMaterial({ color: 0x4c1d95, metalness: 0.7 }));
+                pylon.position.y = 0.55; pylon.castShadow = true; head.add(pylon);
+                const emitter = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.7), new THREE.MeshStandardMaterial({ color: def.color, emissive: def.color, emissiveIntensity: 0.7 }));
+                emitter.position.set(0, 1.05, 0.25); head.add(emitter);
+            }
+
+            // Upgrade crowns/rings
+            if (level >= 2) {
+                const crown = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.05, 6, 16), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8 }));
+                crown.rotation.x = Math.PI / 2; crown.position.y = 0.35; root.add(crown);
+            }
+            if (level >= 3) {
+                const apex = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.35, 6), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.5 }));
+                apex.position.y = 1.65; root.add(apex);
+            }
+
+            return { root, head };
+        }
+
+        function createEnemyMesh(typeKey) {
+            const def = ENEMY_TYPES[typeKey];
+            const root = new THREE.Group();
+            const parts = { leftArm: null, rightArm: null, leftLeg: null, rightLeg: null, rotors: [] };
+
+            if (typeKey === 'drone') {
+                // Hovering 3D drone with spinning rotors
+                const hull = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), new THREE.MeshStandardMaterial({ color: def.color, metalness: 0.5 }));
+                hull.scale.set(1, 0.65, 1.2); hull.position.y = 1.1; hull.castShadow = true;
+                root.add(hull);
+                const core = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+                core.position.set(0, 1.1, 0.38); root.add(core);
+
+                [[-0.55, 0], [0.55, 0]].forEach(([ox, oz]) => {
+                    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.12), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+                    arm.position.set(ox * 0.6, 1.15, oz); root.add(arm);
+                    const rotor = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.04, 0.08), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+                    rotor.position.set(ox, 1.24, oz); root.add(rotor);
+                    parts.rotors.push(rotor);
+                });
+            } else if (typeKey === 'tank') {
+                // Heavy armored chassis + treads + turret
+                const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.45, 1.25), new THREE.MeshStandardMaterial({ color: def.color, metalness: 0.6 }));
+                chassis.position.y = 0.42; chassis.castShadow = true; root.add(chassis);
+                const turret = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 0.7), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6 }));
+                turret.position.y = 0.8; turret.castShadow = true; root.add(turret);
+                [-0.52, 0.52].forEach(tx => {
+                    const tread = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.38, 1.35), new THREE.MeshStandardMaterial({ color: def.tread }));
+                    tread.position.set(tx, 0.22, 0); tread.castShadow = true; root.add(tread);
+                });
+            } else {
+                // Articulated humanoid / warlord boss
+                const s = def.scale;
+                const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56 * s, 0.68 * s, 0.38 * s), new THREE.MeshStandardMaterial({ color: def.color }));
+                torso.position.y = 0.85 * s; torso.castShadow = true; root.add(torso);
+
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.42 * s, 0.42 * s, 0.42 * s), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+                head.position.y = 1.42 * s; head.castShadow = true; root.add(head);
+
+                // Helmet / Crown
+                const hat = new THREE.Mesh(
+                    def.boss ? new THREE.ConeGeometry(0.36 * s, 0.55 * s, 6) : new THREE.CylinderGeometry(0.26 * s, 0.28 * s, 0.22 * s, 8),
+                    new THREE.MeshStandardMaterial({ color: def.boss ? 0xfbbf24 : (def.armor || 0x475569), metalness: 0.7 })
+                );
+                hat.position.y = (def.boss ? 1.85 : 1.66) * s; hat.castShadow = true; root.add(hat);
+
+                // Limbs
+                const armGeo = new THREE.BoxGeometry(0.18 * s, 0.58 * s, 0.18 * s);
+                const armMat = new THREE.MeshStandardMaterial({ color: def.color });
+                parts.leftArm = new THREE.Mesh(armGeo, armMat); parts.leftArm.position.set(-0.4 * s, 0.85 * s, 0); parts.leftArm.castShadow = true; root.add(parts.leftArm);
+                parts.rightArm = new THREE.Mesh(armGeo, armMat); parts.rightArm.position.set(0.4 * s, 0.85 * s, 0); parts.rightArm.castShadow = true; root.add(parts.rightArm);
+
+                const legGeo = new THREE.BoxGeometry(0.2 * s, 0.52 * s, 0.2 * s);
+                const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+                parts.leftLeg = new THREE.Mesh(legGeo, legMat); parts.leftLeg.position.set(-0.17 * s, 0.26 * s, 0); parts.leftLeg.castShadow = true; root.add(parts.leftLeg);
+                parts.rightLeg = new THREE.Mesh(legGeo, legMat); parts.rightLeg.position.set(0.17 * s, 0.26 * s, 0); parts.rightLeg.castShadow = true; root.add(parts.rightLeg);
+            }
+
+            // World-space HP bar above enemy
+            const hpBg = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.14), new THREE.MeshBasicMaterial({ color: 0x0f172a, side: THREE.DoubleSide }));
+            hpBg.position.y = def.boss ? 3.55 : (def.flying ? 1.95 : 2.25);
+            const hpFill = new THREE.Mesh(new THREE.PlaneGeometry(1.04, 0.09), new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide }));
+            hpFill.position.z = 0.01;
+            hpBg.add(hpFill);
+            root.add(hpBg);
+
+            return { root, parts, hpFill, hpBg };
+        }
+
+        // ============================================================
+        // LEVEL BUILDER (Terrain, Beveled Path, 3D Props)
+        // ============================================================
+        function buildPathGrid(waypoints) {
+            pathCells = []; pathSet.clear(); pathWorldPoints = [];
+            for (let i = 0; i < waypoints.length - 1; i++) {
+                let [x1, y1] = waypoints[i], [x2, y2] = waypoints[i + 1];
+                const dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1);
+                while (x1 !== x2 || y1 !== y2) {
+                    if (!pathSet.has(`${x1},${y1}`)) { pathCells.push({ x: x1, y: y1 }); pathSet.add(`${x1},${y1}`); }
+                    if (x1 !== x2) x1 += dx; else if (y1 !== y2) y1 += dy;
+                }
+            }
+            const last = waypoints[waypoints.length - 1];
+            pathCells.push({ x: last[0], y: last[1] }); pathSet.add(`${last[0]},${last[1]}`);
+            pathWorldPoints = pathCells.map(c => gridToWorld(c.x, c.y));
+        }
+
+        function clearGroup(g) {
+            while (g.children.length > 0) g.remove(g.children[0]);
+        }
+
+        function buildLevel3D(lvl) {
+            scene.background = new THREE.Color(lvl.sky);
+            scene.fog = new THREE.FogExp2(lvl.fog, 0.022);
+            clearGroup(worldGroup); clearGroup(propsGroup); clearGroup(entitiesGroup); clearGroup(fxGroup);
+
+            // Base slab
+            const slab = new THREE.Mesh(
+                new THREE.BoxGeometry(GRID_COLS * TILE_SIZE + 1.5, 0.6, GRID_ROWS * TILE_SIZE + 1.5),
+                new THREE.MeshStandardMaterial({ color: lvl.terrain, roughness: 0.85 })
+            );
+            slab.position.y = -0.3; slab.receiveShadow = true;
+            worldGroup.add(slab);
+
+            // Path tiles
+            const pathGeo = new THREE.BoxGeometry(TILE_SIZE * 0.98, 0.14, TILE_SIZE * 0.98);
+            const pathMat = new THREE.MeshStandardMaterial({ color: lvl.path, roughness: 0.75 });
+            for (const c of pathCells) {
+                const pos = gridToWorld(c.x, c.y);
+                const m = new THREE.Mesh(pathGeo, pathMat);
+                m.position.set(pos.x, 0.05, pos.z); m.receiveShadow = true;
+                worldGroup.add(m);
+            }
+
+            // Decorative 3D props on non-path tiles
+            const propMat = new THREE.MeshStandardMaterial({
+                color: lvl.prop === 'lava' ? 0xea580c : (lvl.prop === 'crystal' ? 0x38bdf8 : 0x15803d),
+                emissive: lvl.prop === 'lava' ? 0x9a3412 : 0x000000,
+                emissiveIntensity: 0.4
+            });
+            for (let gx = 0; gx < GRID_COLS; gx++) {
+                for (let gy = 0; gy < GRID_ROWS; gy++) {
+                    if (pathSet.has(`${gx},${gy}`)) continue;
+                    if (Math.random() < 0.16) {
+                        const pos = gridToWorld(gx, gy);
+                        const h = 0.7 + Math.random() * 1.0;
+                        const mesh = new THREE.Mesh(
+                            lvl.prop === 'rock' ? new THREE.DodecahedronGeometry(0.42, 0) : new THREE.ConeGeometry(0.42, h, 6),
+                            propMat
+                        );
+                        mesh.position.set(pos.x, h * 0.5, pos.z);
+                        mesh.castShadow = true;
+                        propsGroup.add(mesh);
+                    }
+                }
+            }
+        }
+
+        // ============================================================
+        // TOWERS, ENEMIES, PROJECTILES & GAME LOOP
+        // ============================================================
+        function createTower3D(gx, gy, def) {
+            const pos = gridToWorld(gx, gy);
+            const built = createTurretMesh(def.id, 1);
+            built.root.position.set(pos.x, 0, pos.z);
+            entitiesGroup.add(built.root);
+
+            gameState.towers.push({
+                id: Math.random().toString(36).slice(2),
+                typeId: def.id, gx, gy, wx: pos.x, wz: pos.z,
+                level: 1, totalSpent: def.cost,
+                range: def.range, damage: def.damage, fireRate: def.fireRate,
+                cooldown: 0, recoil: 0,
+                meshRoot: built.root, meshHead: built.head
+            });
+        }
+
+        function selectTower(tower) {
+            SFX.click();
+            gameState.selectedTowerInstance = tower;
+            selectedRing.position.set(tower.wx, 0.16, tower.wz);
+            selectedRing.visible = true;
+            rangeRing.position.set(tower.wx, 0.15, tower.wz);
+            rangeRing.scale.setScalar(tower.range * TILE_SIZE);
+            rangeRing.visible = true;
+
+            const def = TURRET_TYPES.find(d => d.id === tower.typeId);
+            document.getElementById('ta-name').textContent = `برج ${def.name}`;
+            document.getElementById('ta-level').textContent = `سطح ${tower.level} | آسیب: ${Math.round(tower.damage)}`;
+            const upBtn = document.getElementById('ta-upgrade-btn');
+            if (tower.level >= 3) {
+                upBtn.disabled = true; upBtn.className = 'px-3 py-1.5 rounded-xl bg-slate-700 text-slate-400 font-bold text-xs';
+                document.getElementById('ta-upgrade-cost').textContent = 'حداکثر';
+            } else {
+                const upCost = Math.round(def.cost * (0.75 * tower.level));
+                upBtn.disabled = false; upBtn.className = 'btn-game px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center gap-1';
+                document.getElementById('ta-upgrade-cost').textContent = upCost;
+            }
+            document.getElementById('ta-sell-val').textContent = Math.round(tower.totalSpent * 0.7);
+            document.getElementById('tower-action-panel').classList.remove('hidden');
+        }
+
+        function deselectTower() {
+            gameState.selectedTowerInstance = null;
+            selectedRing.visible = false;
+            rangeRing.visible = false;
+            document.getElementById('tower-action-panel').classList.add('hidden');
+        }
+
+        function upgradeSelectedTower() {
+            const t = gameState.selectedTowerInstance;
+            if (!t || t.level >= 3) return;
+            const def = TURRET_TYPES.find(d => d.id === t.typeId);
+            const cost = Math.round(def.cost * (0.75 * t.level));
+            if (gameState.gold < cost) return showToast('سکه کافی نیست!');
+            gameState.gold -= cost; t.totalSpent += cost; t.level++;
+            t.damage *= 1.48; t.range += 0.3; t.fireRate *= 0.88;
+
+            entitiesGroup.remove(t.meshRoot);
+            const rebuilt = createTurretMesh(t.typeId, t.level);
+            rebuilt.root.position.set(t.wx, 0, t.wz);
+            entitiesGroup.add(rebuilt.root);
+            t.meshRoot = rebuilt.root; t.meshHead = rebuilt.head;
+
+            SFX.upgrade(); updateHUD(); selectTower(t);
+        }
+
+        function sellSelectedTower() {
+            const t = gameState.selectedTowerInstance;
+            if (!t) return;
+            gameState.gold += Math.round(t.totalSpent * 0.7);
+            entitiesGroup.remove(t.meshRoot);
+            gameState.towers = gameState.towers.filter(x => x.id !== t.id);
+            deselectTower(); SFX.click(); updateHUD();
+        }
+
+        function startWave(waveNum) {
+            gameState.wave = waveNum; gameState.waveInProgress = true; gameState.spawnQueue = [];
+            const lvlMult = 1 + (gameState.currentLevel.id - 1) * 0.22;
+            const count = 6 + waveNum * 2;
+            for (let i = 0; i < count; i++) {
+                let type = 'soldier';
+                if (waveNum >= 2 && i % 4 === 1) type = 'runner';
+                if (waveNum >= 3 && i % 5 === 2) type = 'tank';
+                if (waveNum >= 4 && i % 4 === 3) type = 'drone';
+                gameState.spawnQueue.push({ type, hpMult: lvlMult * (1 + (waveNum - 1) * 0.2) });
+            }
+            if (waveNum === gameState.maxWaves || waveNum % 5 === 0) {
+                gameState.spawnQueue.push({ type: 'boss', hpMult: lvlMult * (1 + (waveNum - 1) * 0.25) });
+            }
+            gameState.spawnTimer = 0.4; updateHUD();
+        }
+
+        function spawnEnemy3D(typeKey, hpMult) {
+            const def = ENEMY_TYPES[typeKey];
+            const start = pathWorldPoints[0];
+            const built = createEnemyMesh(typeKey);
+            built.root.position.set(start.x, 0, start.z);
+            entitiesGroup.add(built.root);
+
+            gameState.enemies.push({
+                type: typeKey, pathIndex: 0,
+                x: start.x, z: start.z,
+                hp: Math.round(def.hp * hpMult), maxHp: Math.round(def.hp * hpMult),
+                speed: def.speed * TILE_SIZE, reward: def.reward,
+                flying: !!def.flying, boss: !!def.boss,
+                slowTimer: 0, slowFactor: 1, animPhase: Math.random() * 6,
+                meshRoot: built.root, parts: built.parts, hpFill: built.hpFill, hpBg: built.hpBg
+            });
+        }
+
+        function spawnBurst3D(x, y, z, color, count = 8) {
+            const geo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+            const mat = new THREE.MeshBasicMaterial({ color });
+            for (let i = 0; i < count; i++) {
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(x, y, z);
+                fxGroup.add(m);
+                const a = Math.random() * Math.PI * 2;
+                const sp = 2 + Math.random() * 4;
+                gameState.particles.push({ mesh: m, vx: Math.cos(a) * sp, vy: 2 + Math.random() * 3, vz: Math.sin(a) * sp, life: 0.45 });
+            }
+        }
+
+        function updateGame(dt) {
+            if (!gameState.active || gameState.paused) return;
+            const sDt = dt * gameState.speed;
+            gameState.time += sDt;
+
+            // Wave logic
+            if (gameState.waveInProgress) {
+                if (gameState.spawnQueue.length > 0) {
+                    gameState.spawnTimer -= sDt;
+                    if (gameState.spawnTimer <= 0) {
+                        const n = gameState.spawnQueue.shift();
+                        spawnEnemy3D(n.type, n.hpMult);
+                        gameState.spawnTimer = n.type === 'boss' ? 1.5 : 0.78;
+                    }
+                } else if (gameState.enemies.length === 0) {
+                    gameState.waveInProgress = false;
+                    if (gameState.wave >= gameState.maxWaves) return triggerVictory();
+                    gameState.waveDelayTimer = 2.0;
+                    showToast(`موج ${gameState.wave} پاکسازی شد!`);
+                }
+            } else {
+                gameState.waveDelayTimer -= sDt;
+                if (gameState.waveDelayTimer <= 0) startWave(gameState.wave + 1);
+            }
+
+            // Enemies
+            for (let i = gameState.enemies.length - 1; i >= 0; i--) {
+                const e = gameState.enemies[i];
+                if (e.slowTimer > 0) { e.slowTimer -= sDt; if (e.slowTimer <= 0) e.slowFactor = 1; }
+                const target = pathWorldPoints[e.pathIndex + 1];
+                if (!target) {
+                    gameState.hp -= e.boss ? 5 : 1;
+                    entitiesGroup.remove(e.meshRoot);
+                    gameState.enemies.splice(i, 1);
+                    updateHUD();
+                    if (gameState.hp <= 0) return triggerDefeat();
+                    continue;
+                }
+                const dx = target.x - e.x, dz = target.z - e.z;
+                const dist = Math.hypot(dx, dz);
+                const step = e.speed * e.slowFactor * sDt;
+                if (dist <= step) { e.x = target.x; e.z = target.z; e.pathIndex++; }
+                else { e.x += (dx / dist) * step; e.z += (dz / dist) * step; }
+
+                // Animate 3D limbs/rotors & face direction
+                e.animPhase += sDt * (e.type === 'runner' ? 14 : 7);
+                e.meshRoot.position.set(e.x, e.flying ? Math.sin(e.animPhase * 0.7) * 0.25 : 0, e.z);
+                e.meshRoot.rotation.y = Math.atan2(dx, dz);
+
+                if (e.parts.leftArm) {
+                    const sw = Math.sin(e.animPhase) * 0.65;
+                    e.parts.leftArm.rotation.x = sw; e.parts.rightArm.rotation.x = -sw;
+                    e.parts.leftLeg.rotation.x = -sw; e.parts.rightLeg.rotation.x = sw;
+                }
+                e.parts.rotors.forEach(r => { r.rotation.y += sDt * 28; });
+
+                // Billboard HP bar to camera
+                e.hpBg.lookAt(camera.position);
+                const pct = Math.max(0.01, e.hp / e.maxHp);
+                e.hpFill.scale.x = pct;
+                e.hpFill.position.x = -(1 - pct) * 0.52;
+            }
+
+            // Clear old beams
+            for (const b of gameState.beams) fxGroup.remove(b);
+            gameState.beams = [];
+
+            // Towers
+            for (const t of gameState.towers) {
+                const def = TURRET_TYPES.find(d => d.id === t.typeId);
+                t.cooldown -= sDt;
+                t.recoil = Math.max(0, t.recoil - sDt * 2.5);
+
+                let target = null, maxP = -1;
+                for (const e of gameState.enemies) {
+                    const d = Math.hypot(e.x - t.wx, e.z - t.wz) / TILE_SIZE;
+                    if (d <= t.range && e.pathIndex > maxP) { maxP = e.pathIndex; target = e; }
+                }
+
+                if (target) {
+                    t.meshHead.rotation.y = Math.atan2(target.x - t.wx, target.z - t.wz);
+                    if (def.type === 'beam') {
+                        const pts = [new THREE.Vector3(t.wx, 1.35, t.wz), new THREE.Vector3(target.x, 1.0, target.z)];
+                        const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xd8b4fe }));
+                        fxGroup.add(line); gameState.beams.push(line);
+                        if (t.cooldown <= 0) { t.cooldown = t.fireRate; damageEnemy3D(target, t.damage * 0.25); SFX.shootLaser(); }
+                    } else if (t.cooldown <= 0) {
+                        t.cooldown = t.fireRate; t.recoil = 0.28;
+                        const projMesh = new THREE.Mesh(
+                            new THREE.SphereGeometry(def.type === 'splash' ? 0.22 : 0.14, 8, 8),
+                            new THREE.MeshBasicMaterial({ color: def.color })
+                        );
+                        projMesh.position.set(t.wx, 1.0, t.wz);
+                        fxGroup.add(projMesh);
+                        gameState.projectiles.push({
+                            mesh: projMesh, target, tx: target.x, tz: target.z,
+                            speed: 14, damage: t.damage, type: def.type,
+                            splash: def.splash || 0, slowFactor: def.slowFactor || 1, slowDur: def.slowDur || 0, color: def.color
+                        });
+                        if (def.type === 'single') SFX.shootArcher();
+                        else if (def.type === 'splash') SFX.shootCannon();
+                        else SFX.shootFrost();
+                    }
+                }
+                const barrel = t.meshHead.getObjectByName('barrel');
+                if (barrel) barrel.position.z = 0.48 - t.recoil;
+                const prism = t.meshHead.getObjectByName('prism');
+                if (prism) prism.rotation.y += sDt * 3;
+            }
+
+            // Projectiles
+            for (let i = gameState.projectiles.length - 1; i >= 0; i--) {
+                const p = gameState.projectiles[i];
+                if (p.target && p.target.hp > 0) { p.tx = p.target.x; p.tz = p.target.z; }
+                const pos = p.mesh.position;
+                const dx = p.tx - pos.x, dz = p.tz - pos.z;
+                const dist = Math.hypot(dx, dz);
+                const step = p.speed * sDt;
+                if (dist <= step) {
+                    if (p.type === 'splash') {
+                        spawnBurst3D(p.tx, 0.5, p.tz, 0xf97316, 10);
+                        for (const e of [...gameState.enemies]) {
+                            if (Math.hypot(e.x - p.tx, e.z - p.tz) <= p.splash * TILE_SIZE) damageEnemy3D(e, p.damage);
+                        }
+                    } else if (p.target && p.target.hp > 0) {
+                        if (p.type === 'frost') { p.target.slowFactor = p.slowFactor; p.target.slowTimer = p.slowDur; spawnBurst3D(p.tx, 0.9, p.tz, 0x38bdf8, 5); }
+                        damageEnemy3D(p.target, p.damage);
+                    }
+                    fxGroup.remove(p.mesh);
+                    gameState.projectiles.splice(i, 1);
+                } else {
+                    pos.x += (dx / dist) * step; pos.z += (dz / dist) * step;
+                }
+            }
+
+            // Particles
+            for (let i = gameState.particles.length - 1; i >= 0; i--) {
+                const pt = gameState.particles[i];
+                pt.mesh.position.x += pt.vx * sDt;
+                pt.mesh.position.y += pt.vy * sDt;
+                pt.mesh.position.z += pt.vz * sDt;
+                pt.vy -= 9.8 * sDt;
+                pt.life -= sDt;
+                pt.mesh.scale.setScalar(Math.max(0.01, pt.life * 2));
+                if (pt.life <= 0) { fxGroup.remove(pt.mesh); gameState.particles.splice(i, 1); }
+            }
+        }
+
+        function damageEnemy3D(enemy, dmg) {
+            if (!enemy || enemy.hp <= 0) return;
+            enemy.hp -= dmg;
+            if (enemy.hp <= 0) {
+                const idx = gameState.enemies.indexOf(enemy);
+                if (idx > -1) gameState.enemies.splice(idx, 1);
+                entitiesGroup.remove(enemy.meshRoot);
+                gameState.gold += enemy.reward;
+                spawnBurst3D(enemy.x, 0.9, enemy.z, ENEMY_TYPES[enemy.type].color, enemy.boss ? 22 : 8);
+                SFX.enemyDie(); updateHUD();
+            }
+        }
+
+        // ============================================================
+        // SCREEN & LEVEL FLOW
+        // ============================================================
+        function showScreen(id) {
+            ['screen-menu', 'screen-levels', 'screen-game'].forEach(s => {
+                const el = document.getElementById(s);
+                el.classList.toggle('hidden', s !== id);
+                el.classList.toggle('flex', s === id);
+            });
+            if (id === 'screen-levels') renderLevelsGrid();
+            if (id === 'screen-game' && renderer) {
+                const c = document.getElementById('three-container');
+                camera.aspect = c.clientWidth / Math.max(1, c.clientHeight);
+                camera.updateProjectionMatrix();
+                renderer.setSize(c.clientWidth, c.clientHeight);
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg; t.classList.remove('opacity-0');
+            setTimeout(() => t.classList.add('opacity-0'), 2100);
+        }
+        function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function renderLevelsGrid() {
+            const grid = document.getElementById('levels-grid');
+            grid.innerHTML = '';
+            LEVELS.forEach(lvl => {
+                const unlocked = lvl.id <= saveData.unlockedLevel;
+                const card = document.createElement('button');
+                card.className = `btn-game p-3.5 rounded-2xl border flex flex-col items-center justify-center gap-1.5 shadow-lg ${
+                    unlocked ? 'bg-slate-800 hover:bg-slate-700 border-amber-500/50 text-white' : 'bg-slate-900/70 border-slate-800 text-slate-500 opacity-70'
+                }`;
+                card.innerHTML = `
+                    <div class="w-10 h-10 rounded-xl flex items-center justify-center font-black text-lg ${unlocked ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-600'}">
+                        ${unlocked ? lvl.id : '<i class="fa-solid fa-lock text-sm"></i>'}
+                    </div>
+                    <div class="font-bold text-xs">${lvl.name}</div>
+                    <div class="text-[10px] text-slate-400">${lvl.waves} موج</div>
+                `;
+                if (unlocked) card.onclick = () => { initAudio(); SFX.click(); startLevel(lvl.id); };
+                else card.onclick = () => showToast('ابتدا مرحله قبل را کامل کنید!');
+                grid.appendChild(card);
+            });
+        }
+
+        function renderTurretPalette() {
+            const container = document.getElementById('turret-palette');
+            container.innerHTML = '';
+            TURRET_TYPES.forEach(t => {
+                const btn = document.createElement('button');
+                const sel = gameState.selectedTurretType === t.id;
+                btn.className = `btn-game flex-1 min-w-[66px] px-2 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 ${
+                    sel ? 'bg-slate-700 border-amber-400 shadow-lg scale-[1.03]' : 'bg-slate-800 border-slate-700'
+                }`;
+                btn.innerHTML = `
+                    <i class="fa-solid ${t.icon} text-base" style="color:${t.css}"></i>
+                    <span class="text-[10px] font-bold text-white leading-tight">${t.name}</span>
+                    <span class="text-[10px] font-black text-amber-300 flex items-center gap-0.5"><i class="fa-solid fa-coins text-[8px]"></i>${t.cost}</span>
+                `;
+                btn.onclick = () => { SFX.click(); gameState.selectedTurretType = t.id; deselectTower(); renderTurretPalette(); };
+                container.appendChild(btn);
+            });
+        }
+
+        function startLevel(levelId) {
+            const lvl = LEVELS.find(l => l.id === levelId) || LEVELS[0];
+            buildPathGrid(lvl.waypoints);
+            buildLevel3D(lvl);
+            resetCamera();
+
+            gameState = {
+                active: true, paused: false, speed: 1,
+                hp: 20, gold: lvl.startGold, wave: 1, maxWaves: lvl.waves,
+                waveInProgress: false, spawnQueue: [], spawnTimer: 0, waveDelayTimer: 1.5,
+                selectedTurretType: 'archer', selectedTowerInstance: null,
+                towers: [], enemies: [], projectiles: [], particles: [], beams: [],
+                time: 0, currentLevel: lvl
+            };
+            document.getElementById('btn-speed').textContent = '1x';
+            document.getElementById('pause-overlay').classList.add('hidden');
+            deselectTower();
+            showScreen('screen-game');
+            renderTurretPalette();
+            updateHUD();
+            startWave(1);
+        }
+
+        function restartLevel() { SFX.click(); startLevel(gameState.currentLevel.id); }
+        function nextLevel() { hideModal('modal-result'); if (gameState.currentLevel.id < LEVELS.length) startLevel(gameState.currentLevel.id + 1); else showScreen('screen-levels'); }
+        function exitToLevels() { gameState.active = false; showScreen('screen-levels'); }
+        function toggleSpeed() {
+            initAudio(); SFX.click();
+            gameState.speed = gameState.speed === 1 ? 2 : (gameState.speed === 2 ? 4 : 1);
+            const btn = document.getElementById('btn-speed');
+            btn.textContent = `${gameState.speed}x`;
+            btn.className = `btn-game px-2.5 py-1 rounded-xl font-black text-xs sm:text-sm shadow border ${
+                gameState.speed === 4 ? 'bg-rose-500 text-white border-rose-300' :
+                gameState.speed === 2 ? 'bg-orange-500 text-white border-orange-300' :
+                'bg-amber-500 text-slate-950 border-amber-300'
+            }`;
+        }
+        function togglePause() {
+            gameState.paused = !gameState.paused;
+            document.getElementById('pause-overlay').classList.toggle('hidden', !gameState.paused);
+            document.getElementById('btn-pause').innerHTML = gameState.paused ? '<i class="fa-solid fa-play"></i>' : '<i class="fa-solid fa-pause"></i>';
+        }
+        function updateHUD() {
+            document.getElementById('hud-hp').textContent = gameState.hp;
+            document.getElementById('hud-gold').textContent = Math.floor(gameState.gold);
+            document.getElementById('hud-wave').textContent = `${gameState.wave}/${gameState.maxWaves}`;
+        }
+
+        function triggerVictory() {
+            gameState.active = false; SFX.win();
+            const reward = 10 + gameState.currentLevel.id * 2;
+            saveData.gems += reward;
+            if (gameState.currentLevel.id >= saveData.unlockedLevel && gameState.currentLevel.id < LEVELS.length) saveData.unlockedLevel = gameState.currentLevel.id + 1;
+            persistSave();
+            document.getElementById('result-icon').className = 'w-20 h-20 mx-auto mb-3 rounded-3xl flex items-center justify-center text-4xl bg-amber-500/20 text-amber-400';
+            document.getElementById('result-icon').innerHTML = '<i class="fa-solid fa-trophy"></i>';
+            document.getElementById('result-title').textContent = 'پیروزی!';
+            document.getElementById('result-title').className = 'text-2xl font-black mb-1 text-amber-300';
+            document.getElementById('result-desc').textContent = `مرحله ${gameState.currentLevel.id} با موفقیت تمام شد! جایزه: +${reward} الماس`;
+            document.getElementById('result-next-btn').classList.toggle('hidden', gameState.currentLevel.id >= LEVELS.length);
+            document.getElementById('modal-result').classList.remove('hidden');
+        }
+
+        function triggerDefeat() {
+            gameState.active = false; SFX.lose();
+            document.getElementById('result-icon').className = 'w-20 h-20 mx-auto mb-3 rounded-3xl flex items-center justify-center text-4xl bg-rose-500/20 text-rose-400';
+            document.getElementById('result-icon').innerHTML = '<i class="fa-solid fa-skull-crossbones"></i>';
+            document.getElementById('result-title').textContent = 'شکست!';
+            document.getElementById('result-title').className = 'text-2xl font-black mb-1 text-rose-400';
+            document.getElementById('result-desc').textContent = 'دشمنان به پایگاه رسیدند. دوباره تلاش کنید!';
+            document.getElementById('result-next-btn').classList.add('hidden');
+            document.getElementById('modal-result').classList.remove('hidden');
+        }
+
+        // ============================================================
+        // RENDER LOOP
+        // ============================================================
+        let lastTime = 0;
+        function loop(ts) {
+            if (!lastTime) lastTime = ts;
+            const dt = Math.min(0.05, (ts - lastTime) / 1000);
+            lastTime = ts;
+            updateGame(dt);
+            if (renderer && gameState.active) renderer.render(scene, camera);
+            requestAnimationFrame(loop);
+        }
+
+        window.addEventListener('resize', () => {
+            if (!renderer) return;
+            const c = document.getElementById('three-container');
+            camera.aspect = c.clientWidth / Math.max(1, c.clientHeight);
+            camera.updateProjectionMatrix();
+            renderer.setSize(c.clientWidth, c.clientHeight);
+        });
+
+        window.onload = () => {
+            loadSave();
+            initThree();
+            requestAnimationFrame(loop);
+        };
+    </script>
+</body>
+</html>
